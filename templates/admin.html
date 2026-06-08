@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel de Administración - Luna Bella</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f9f6f7; margin: 0; padding: 20px; color: #333; }
+        h1, h2 { color: #d4a5b8; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        
+        /* Estilos de la caja de login */
+        .login-box { max-width: 400px; margin: 100px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10 rgba(0,0,0,0.08); text-align: center; }
+        .login-box input { width: 80%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 4px; text-align: center; font-size: 16px; }
+        
+        /* Estilos del panel */
+        .form-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+        input, select, button { padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        button { background: #d4a5b8; color: white; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; }
+        button:hover { background: #b8869b; }
+        
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #d4a5b8; color: white; }
+        tr:hover { background-color: #fcf8f9; }
+        
+        /* Botones de acción */
+        .btn-edit { background: #3498db; padding: 5px 10px; font-size: 12px; border-radius: 4px; color: white; text-decoration: none; margin-right: 5px; transition: 0.2s; }
+        .btn-edit:hover { background: #2980b9; }
+        .btn-delete { background: #e74c3c; padding: 5px 10px; font-size: 12px; border-radius: 4px; color: white; text-decoration: none; transition: 0.2s; }
+        .btn-delete:hover { background: #c0392b; }
+        
+        .img-preview { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; }
+        .stock-badge { padding: 4px 8px; border-radius: 20px; font-weight: bold; font-size: 12px; }
+        .stock-ok { background: #e8f8f5; color: #2ecc71; }
+        .stock-low { background: #fef9e7; color: #f1c40f; }
+        .alert { background: #f8d7da; color: #721c24; padding: 10px; border-radius: 4px; margin-bottom: 15px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    {% if not autorizado %}
+    <div class="login-box">
+        <h1>🔒 Panel Privado</h1>
+        <p>Introduce el código de administrador para gestionar el inventario.</p>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form action="/admin" method="POST">
+            <input type="password" name="codigo" placeholder="••••" required autofocus>
+            <br>
+            <button type="submit" style="width: 85%; padding: 12px;">Ingresar al Sistema</button>
+        </form>
+        <br>
+        <a href="/" style="text-decoration: none; color: #aaa; font-size: 14px;">← Volver a la Tienda</a>
+    </div>
+
+    {% else %}
+    <h1>💄 Sistema de Inventario - Luna Bella</h1>
+    <a href="/" style="text-decoration: none; color: #b8869b;">← Ir a la tienda pública</a>
+    <br><br>
+
+    <div class="form-box">
+        <h2>✨ Agregar Nuevo Cosmético</h2>
+        <form action="/admin/agregar" method="POST" class="form-grid">
+            <input type="text" name="nombre" placeholder="Nombre del producto" required>
+            <input type="number" step="0.01" name="precio" placeholder="Precio ($)" required>
+            <input type="text" name="marca" placeholder="Marca (ej. Bissú)" required>
+            <select name="categoria" required>
+                <option value="Labios">Labios</option>
+                <option value="Ojos">Ojos</option>
+                <option value="Rostro">Rostro</option>
+                <option value="Uñas">Uñas</option>
+            </select>
+            <input type="url" name="imagen" placeholder="URL de la imagen" required>
+            <input type="number" name="stock" placeholder="Cantidad Stock" required>
+            <button type="submit">Guardar Producto</button>
+        </form>
+    </div>
+
+    <h2>📦 Inventario Actual</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Imagen</th>
+                <th>Producto</th>
+                <th>Marca</th>
+                <th>Categoría</th>
+                <th>Precio</th>
+                <th>Stock</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in productos %}
+            <tr>
+                <td><img src="{{ p[5] }}" class="img-preview" alt="Foto"></td>
+                <td><strong>{{ p[1] }}</strong></td>
+                <td>{{ p[3] }}</td>
+                <td>{{ p[4] }}</td>
+                <td>${{ p[2] }} MXN</td>
+                <td>
+                    <span class="stock-badge {% if p[6] < 5 %}stock-low{% else %}stock-ok{% endif %}">
+                        {{ p[6] }} pzas
+                    </span>
+                </td>
+                <td>
+                    <a href="/admin/editar/{{ p[0] }}" class="btn-edit">Editar</a>
+                    
+                    <a href="/admin/eliminar/{{ p[0] }}" class="btn-delete" onclick="return confirm('¿Seguro que quieres eliminar este producto, bro?')">Quitar</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+</div>
+
+</body>
+</html>
